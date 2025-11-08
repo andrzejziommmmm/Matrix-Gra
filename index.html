@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix Catch Game - Łatwy</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: black;
+            overflow: hidden;
+            font-family: 'Courier New', monospace;
+            color: #0F0;
+        }
+        
+        canvas {
+            display: block;
+        }
+        
+        #gameUI {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            font-size: 18px;
+        }
+        
+        #targetLetter {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            font-size: 32px;
+            font-weight: bold;
+            color: #FF0;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border: 2px solid #FF0;
+        }
+        
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border: 2px solid #0F0;
+            display: none;
+        }
+        
+        button {
+            background: #0F0;
+            color: black;
+            border: none;
+            padding: 15px 30px;
+            font-family: 'Courier New', monospace;
+            font-size: 20px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        
+        button:hover {
+            background: #0C0;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="matrix"></canvas>
+    
+    <div id="gameUI">
+        <div>Punkty: <span id="score">0</span></div>
+        <div>Życia: <span id="lives">5</span></div>
+        <div>Czas: <span id="time">90</span>s</div>
+    </div>
+    
+    <div id="targetLetter">
+        CEL: <span id="currentTarget">A</span>
+    </div>
+    
+    <div id="gameOver">
+        <h2>KONIEC GRY!</h2>
+        <div>Twój wynik: <span id="finalScore">0</span></div>
+        <button onclick="startGame()">ZAGRAJ PONOWNIE</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const livesElement = document.getElementById('lives');
+        const timeElement = document.getElementById('time');
+        const targetElement = document.getElementById('currentTarget');
+        const gameOverElement = document.getElementById('gameOver');
+        const finalScoreElement = document.getElementById('finalScore');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // Zmienne gry
+        let score = 0;
+        let lives = 5;
+        let timeLeft = 90;
+        let gameActive = false;
+        let currentTarget = 'A';
+
+        const easyChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const easyCharsArray = easyChars.split('');
+
+        const fontSize = 24;
+        const columns = Math.floor(canvas.width / fontSize);
+        
+        const drops = [];
+        const letters = [];
+
+        // Inicjalizacja gry
+        function initGame() {
+            drops.length = 0;
+            letters.length = 0;
+            
+            for (let i = 0; i < columns; i++) {
+                drops[i] = Math.floor(Math.random() * -30);
+                letters[i] = easyCharsArray[Math.floor(Math.random() * easyCharsArray.length)];
+            }
+            
+            setNewTarget();
+        }
+
+        function setNewTarget() {
+            currentTarget = easyCharsArray[Math.floor(Math.random() * easyCharsArray.length)];
+            targetElement.textContent = currentTarget;
+        }
+
+        function startGame() {
+            score = 0;
+            lives = 5;
+            timeLeft = 90;
+            gameActive = true;
+            gameOverElement.style.display = 'none';
+            
+            initGame();
+            updateUI();
+            gameLoop();
+        }
+
+        function updateUI() {
+            scoreElement.textContent = score;
+            livesElement.textContent = lives;
+            timeElement.textContent = Math.ceil(timeLeft);
+        }
+
+        function endGame() {
+            gameActive = false;
+            finalScoreElement.textContent = score;
+            gameOverElement.style.display = 'block';
+        }
+
+        function handleTouch(event) {
+            if (!gameActive) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+            
+            const column = Math.floor(x / fontSize);
+            
+            let hit = false;
+            
+            // Sprawdź trafienie w obszarze 3 kolumn
+            for (let i = Math.max(0, column - 1); i <= Math.min(columns - 1, column + 1); i++) {
+                const letterY = drops[i] * fontSize;
+                const distance = Math.abs(y - letterY);
+                
+                // Sprawdź czy kliknięto w pobliżu litery
+                if (distance < fontSize * 1.5) {
+                    hit = true;
+                    
+                    // ZAWSZE NALICZAJ PUNKTY ZA KAŻDĄ LITERĘ!
+                    score += 10;
+                    
+                    // Bonus za trafienie właściwej litery
+                    if (letters[i] === currentTarget) {
+                        score += 10; // Dodatkowe punkty za cel
+                        setNewTarget();
+                    }
+                    
+                    // Reset tej kolumny
+                    drops[i] = 0;
+                    letters[i] = easyCharsArray[Math.floor(Math.random() * easyCharsArray.length)];
+                    
+                    updateUI();
+                    break;
+                }
+            }
+            
+            // Jeśli nie trafiłeś w żadną literę - strata życia
+            if (!hit) {
+                lives--;
+                if (lives <= 0) {
+                    endGame();
+                }
+                updateUI();
+            }
+        }
+
+        function draw() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.font = 'bold ' + fontSize + 'px "Courier New", monospace';
+
+            for (let i = 0; i < columns; i++) {
+                const x = i * fontSize;
+                const y = drops[i] * fontSize;
+                
+                // Ustaw kolor - podświetl literę celu
+                if (letters[i] === currentTarget) {
+                    ctx.fillStyle = '#FFFF00';
+                    ctx.shadowColor = '#FF0';
+                    ctx.shadowBlur = 15;
+                } else {
+                    ctx.fillStyle = '#00FF00';
+                    ctx.shadowBlur = 0;
+                }
+                
+                // Rysuj literę
+                ctx.fillText(letters[i], x, y);
+                
+                // Ruch w dół
+                if (Math.random() > 0.8) {
+                    drops[i]++;
+                }
+                
+                // Reset gdy wyjdzie poza ekran
+                if (drops[i] * fontSize > canvas.height) {
+                    drops[i] = 0;
+                    letters[i] = easyCharsArray[Math.floor(Math.random() * easyCharsArray.length)];
+                }
+            }
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+            
+            draw();
+            
+            timeLeft -= 0.016;
+            if (timeLeft <= 0) {
+                endGame();
+                return;
+            }
+            
+            updateUI();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Nasłuchiwanie zdarzeń
+        canvas.addEventListener('click', handleTouch);
+        canvas.addEventListener('touchstart', function(event) {
+            event.preventDefault();
+            handleTouch(event.touches[0]);
+        });
+
+        window.addEventListener('resize', function() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Rozpocznij grę
+        startGame();
+    </script>
+</body>
+</html>
