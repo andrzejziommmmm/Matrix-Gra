@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Matrix Catch Game - Łatwy</title>
+    <title>Matrix Catch Game</title>
     <style>
         body {
             margin: 0;
@@ -72,8 +72,7 @@
     
     <div id="gameUI">
         <div>Punkty: <span id="score">0</span></div>
-        <div>Życia: <span id="lives">5</span></div>
-        <div>Czas: <span id="time">90</span>s</div>
+        <div>Czas: <span id="time">60</span>s</div>
     </div>
     
     <div id="targetLetter">
@@ -90,7 +89,6 @@
         const canvas = document.getElementById('matrix');
         const ctx = canvas.getContext('2d');
         const scoreElement = document.getElementById('score');
-        const livesElement = document.getElementById('lives');
         const timeElement = document.getElementById('time');
         const targetElement = document.getElementById('currentTarget');
         const gameOverElement = document.getElementById('gameOver');
@@ -101,8 +99,7 @@
 
         // Zmienne gry
         let score = 0;
-        let lives = 5;
-        let timeLeft = 90;
+        let timeLeft = 60;
         let gameActive = false;
         let currentTarget = 'A';
 
@@ -135,8 +132,7 @@
 
         function startGame() {
             score = 0;
-            lives = 5;
-            timeLeft = 90;
+            timeLeft = 60;
             gameActive = true;
             gameOverElement.style.display = 'none';
             
@@ -147,7 +143,6 @@
 
         function updateUI() {
             scoreElement.textContent = score;
-            livesElement.textContent = lives;
             timeElement.textContent = Math.ceil(timeLeft);
         }
 
@@ -195,14 +190,7 @@
                 }
             }
             
-            // Jeśli nie trafiłeś w żadną literę - strata życia
-            if (!hit) {
-                lives--;
-                if (lives <= 0) {
-                    endGame();
-                }
-                updateUI();
-            }
+            // BRAK KARY ZA PUSTE KLIKNIĘCIA - NIE MA ŻYĆ
         }
 
         function draw() {
